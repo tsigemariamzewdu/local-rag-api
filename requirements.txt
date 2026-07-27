@@ -1,0 +1,16 @@
+fastapi
+uvicorn[standard]
+python-dotenv
+langchain
+langchain-community
+langchain-ollama
+langchain-chroma
+chromadb
+tenacity
+pypdf
+python-docx
+python-jose[cryptography]
+passlib[bcrypt]
+python-multipart
+aiosqlite
+sqlalchemy
