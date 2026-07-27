@@ -1,0 +1,29 @@
+# Environment
+.env
+
+# Virtual environment
+venv/
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Databases
+*.db
+*.sqlite3
+
+# Vector store
+chroma_store/
+
+# Uploads / docs (optional — remove if you want to commit sample docs)
+docs/*
+!docs/.gitkeep
+
+# IDE
+.vscode/
+.idea/
+
+# OS
+.DS_Store
