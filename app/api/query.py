@@ -3,7 +3,7 @@ from pydantic import BaseModel
 from tenacity import retry, stop_after_attempt, wait_exponential, RetryError
 from langchain_ollama import ChatOllama
 from langchain_core.messages import HumanMessage, SystemMessage
-from app.auth import require_api_key
+from app.auth import require_auth
 from app.config import OLLAMA_BASE_URL, OLLAMA_MODEL
 from app.db.vector import query_collection
 
@@ -29,7 +29,7 @@ def _call_llm(messages: list) -> str:
     return _llm.invoke(messages).content
 
 
-@router.post("/query", dependencies=[Depends(require_api_key)])
+@router.post("/query", dependencies=[Depends(require_auth)])
 async def query(request: QueryRequest):
     results = query_collection(request.question, n_results=request.n_results)
 

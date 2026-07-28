@@ -1,7 +1,7 @@
 import shutil
 from pathlib import Path
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
-from app.auth import require_api_key
+from app.auth import require_auth
 from app.config import DOCS_DIR
 from app.core.sync_engine import run_sync
 from app.db.sql import init_db
@@ -9,7 +9,7 @@ from app.db.sql import init_db
 router = APIRouter()
 
 
-@router.post("/upload", dependencies=[Depends(require_api_key)])
+@router.post("/upload", dependencies=[Depends(require_auth)])
 async def upload_document(file: UploadFile = File(...)):
     suffix = Path(file.filename).suffix.lower()
     if suffix not in {".pdf", ".docx", ".doc"}:

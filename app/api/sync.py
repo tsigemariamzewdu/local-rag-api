@@ -1,12 +1,12 @@
 from fastapi import APIRouter, Depends, HTTPException
-from app.auth import require_api_key
+from app.auth import require_auth
 from app.core.sync_engine import run_sync
 from app.db.sql import init_db
 
 router = APIRouter()
 
 
-@router.post("/sync", dependencies=[Depends(require_api_key)])
+@router.post("/sync", dependencies=[Depends(require_auth)])
 async def sync_documents():
     await init_db()
     try:
