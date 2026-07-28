@@ -17,6 +17,13 @@ class QueryRequest(BaseModel):
     n_results: int = 5
 
 
+class SourceCitation(BaseModel):
+    file_name: str
+    page_number: int | None = None
+    chunk_index: int | None = None
+    label: str
+
+
 @retry(stop=stop_after_attempt(3), wait=wait_exponential(multiplier=1, min=2, max=10))
 def _call_llm(messages: list) -> str:
     return _llm.invoke(messages).content
@@ -29,9 +36,18 @@ async def query(request: QueryRequest):
     if not results:
         raise HTTPException(status_code=404, detail="No relevant documents found")
 
-    context = "\n\n".join(r["text"] for r in results)
+    sources = _build_sources(results)
+    context = "\n\n".join(
+        f"[{_source_label(r['metadata'])}]\n{r['text']}"
+        for r in results
+    )
     messages = [
-        SystemMessage(content="You are a helpful assistant. Answer using only the provided context."),
+        SystemMessage(
+            content=(
+                "You are a helpful assistant. Answer using only the provided context. "
+                "When useful, mention the source label for supporting facts."
+            )
+        ),
         HumanMessage(content=f"Context:\n{context}\n\nQuestion: {request.question}"),
     ]
 
@@ -42,5 +58,37 @@ async def query(request: QueryRequest):
 
     return {
         "answer": answer,
-        "sources": [r["metadata"]["file_name"] for r in results],
+        "sources": sources,
     }
+
+
+def _build_sources(results: list[dict]) -> list[dict]:
+    seen = set()
+    sources = []
+
+    for result in results:
+        metadata = result["metadata"]
+        citation = SourceCitation(
+            file_name=metadata["file_name"],
+            page_number=metadata.get("page_number"),
+            chunk_index=metadata.get("chunk_index"),
+            label=_source_label(metadata),
+        )
+        key = (citation.file_name, citation.page_number, citation.chunk_index)
+
+        if key not in seen:
+            seen.add(key)
+            sources.append(citation.dict())
+
+    return sources
+
+
+def _source_label(metadata: dict) -> str:
+    file_name = metadata["file_name"]
+    chunk_index = metadata.get("chunk_index")
+    page_number = metadata.get("page_number")
+
+    if page_number is not None:
+        return f"{file_name}, page {page_number}, chunk {chunk_index}"
+
+    return f"{file_name}, chunk {chunk_index}"

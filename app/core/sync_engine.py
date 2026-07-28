@@ -6,7 +6,7 @@ from pathlib import Path
 from app.config import DOCS_DIR
 from app.core.parser import compute_sha256, parse_file
 from app.db.sql import AsyncSessionLocal, get_all_records, get_record, upsert_record, delete_record
-from app.db.vector import add_chunks, delete_chunks
+from app.db.vector import add_chunks, delete_chunks, needs_reindex_for_schema
 
 logger = logging.getLogger(__name__)
 
@@ -21,7 +21,7 @@ async def run_sync() -> dict:
         if p.suffix.lower() in supported
     }
 
-    stats = {"added": 0, "modified": 0, "deleted": 0, "skipped": 0}
+    stats = {"added": 0, "modified": 0, "deleted": 0, "reindexed": 0, "skipped": 0}
 
     async with AsyncSessionLocal() as session:
         db_records = await get_all_records(session)
@@ -57,6 +57,15 @@ async def run_sync() -> dict:
                 await upsert_record(session, abs_path, current_hash, last_modified, ids)
                 logger.info(f"MODIFIED: {abs_path} ({len(ids)} chunks)")
                 stats["modified"] += 1
+
+            elif needs_reindex_for_schema(json.loads(record.vector_chunk_ids)):
+                old_ids = json.loads(record.vector_chunk_ids)
+                delete_chunks(old_ids)
+                chunks = parse_file(abs_path)
+                ids = add_chunks(chunks)
+                await upsert_record(session, abs_path, current_hash, last_modified, ids)
+                logger.info(f"REINDEXED: {abs_path} ({len(ids)} chunks)")
+                stats["reindexed"] += 1
 
             else:
                 logger.debug(f"SKIPPED: {abs_path}")

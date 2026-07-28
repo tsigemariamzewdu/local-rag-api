@@ -1,6 +1,8 @@
 import logging
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from app.config import CORS_ORIGINS
 from app.db.sql import init_db
 from app.api import upload, sync, query
 
@@ -14,6 +16,14 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="RAG Portfolio API", lifespan=lifespan)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=CORS_ORIGINS,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 app.include_router(upload.router)
 app.include_router(sync.router)

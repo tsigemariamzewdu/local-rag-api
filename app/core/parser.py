@@ -1,11 +1,11 @@
 import hashlib
-import os
 from pathlib import Path
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_community.document_loaders import PyPDFLoader, Docx2txtLoader
 
 CHUNK_SIZE    = 500
 CHUNK_OVERLAP = 50
+INDEX_SCHEMA_VERSION = "2026-07-page-citations"
 
 _splitter = RecursiveCharacterTextSplitter(chunk_size=CHUNK_SIZE, chunk_overlap=CHUNK_OVERLAP)
 
@@ -37,12 +37,24 @@ def parse_file(file_path: str) -> list[dict]:
     return [
         {
             "text": chunk.page_content,
-            "metadata": {
-                "file_name": path.name,
-                "file_path": file_path,
-                "chunk_index": i,
-                "hash": file_hash,
-            },
+            "metadata": _build_metadata(path, file_path, file_hash, i, chunk.metadata),
         }
         for i, chunk in enumerate(chunks)
     ]
+
+
+def _build_metadata(path: Path, file_path: str, file_hash: str, chunk_index: int,
+                    loader_metadata: dict) -> dict:
+    metadata = {
+        "file_name": path.name,
+        "file_path": file_path,
+        "chunk_index": chunk_index,
+        "hash": file_hash,
+        "index_schema_version": INDEX_SCHEMA_VERSION,
+    }
+
+    page = loader_metadata.get("page")
+    if isinstance(page, int):
+        metadata["page_number"] = page + 1
+
+    return metadata
